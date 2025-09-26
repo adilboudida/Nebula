@@ -1,0 +1,201 @@
+<div class="app-container">
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Nebula Forge</h1>
+          <span>Scene Viewer</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="view-toggle" (click)="showMyScenes()" [class.active]="!showPublicOnly">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+            />
+          </svg>
+          <span>My Scenes</span>
+        </button>
+        <button class="view-toggle" (click)="showPublicGallery()" [class.active]="showPublicOnly">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+            />
+          </svg>
+          <span>Public Gallery</span>
+        </button>
+        <div class="user-menu" *ngIf="currentUser">
+          <button class="user-button" (click)="toggleUserMenu()" [class.active]="showUserMenu">
+            <div class="user-avatar">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                />
+              </svg>
+            </div>
+          </button>
+
+          <div class="user-dropdown" *ngIf="showUserMenu" (clickOutside)="closeUserMenu()">
+            <div class="user-info">
+              <p class="user-name">{{ currentUser.firstName }} {{ currentUser.lastName }}</p>
+              <p class="user-email">{{ currentUser.email }}</p>
+            </div>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" (click)="logout()">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+                />
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="content-header">
+      <h2>{{ showPublicOnly ? 'Public Gallery' : 'My Workspace' }}</h2>
+      <p>
+        {{
+          showPublicOnly
+            ? 'Discover amazing scenes from the community'
+            : 'Manage and view your creative projects'
+        }}
+      </p>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      <div class="loading-spinner"></div>
+      <p>Loading scenes...</p>
+    </div>
+
+    <div class="error-state" *ngIf="error">
+      <div class="error-icon">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+          />
+        </svg>
+      </div>
+      <h3>Oops! Something went wrong</h3>
+      <p>{{ error }}</p>
+      <button class="retry-btn" (click)="loadScenes()">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
+          />
+        </svg>
+        Try Again
+      </button>
+      <button
+        class="login-btn"
+        (click)="authService.logout()"
+        *ngIf="error?.includes('session has expired')"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+          />
+        </svg>
+        Go to Login
+      </button>
+    </div>
+
+    <div class="scenes-grid" *ngIf="!loading && !error">
+      <div class="scene-card" *ngFor="let scene of scenes" (click)="viewScene(scene)">
+        <div class="card-image">
+          <div class="image-placeholder">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"
+              />
+            </svg>
+          </div>
+          <div class="card-overlay">
+            <div class="scene-badge" [class.public]="scene.is_public">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                />
+              </svg>
+              {{ scene.is_public ? 'Public' : 'Private' }}
+            </div>
+            <div class="view-button">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+                />
+              </svg>
+              <span>View Scene</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-content">
+          <h3 class="scene-title">{{ scene.name }}</h3>
+          <p class="scene-description" *ngIf="scene.description">{{ scene.description }}</p>
+
+          <div class="scene-meta">
+            <div class="meta-item">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                />
+              </svg>
+              <span>{{ scene.scene_data.objects.length }} objects</span>
+            </div>
+            <div class="meta-item">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"
+                />
+              </svg>
+              <span>{{ scene.scene_data.layers.length }} layers</span>
+            </div>
+            <div class="meta-item">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"
+                />
+              </svg>
+              <span>{{ scene.created_at | date : 'MMM d' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="scenes.length === 0">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"
+            />
+          </svg>
+        </div>
+        <h3>{{ showPublicOnly ? 'No Public Scenes Yet' : 'Start Creating' }}</h3>
+        <p>
+          {{
+            showPublicOnly
+              ? 'Be the first to share an amazing scene with the community'
+              : 'Create your first scene in the editor to get started'
+          }}
+        </p>
+        <button class="create-btn" *ngIf="!showPublicOnly">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          Create Scene
+        </button>
+      </div>
+    </div>
+  </main>
+</div>

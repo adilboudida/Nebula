@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: nebula-forge-postgres
+    environment:
+      POSTGRES_DB: nebula_forge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nebula-forge-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nebula-forge-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: nebula_forge
+      DB_USER: postgres
+      DB_PASSWORD: password
+      JWT_SECRET: nebula-forge-jwt-secret
+      JWT_EXPIRES_IN: 7d
+      CORS_ORIGIN: http://localhost:3000,http://localhost:4200
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - nebula-forge-network
+    restart: unless-stopped
+    command: sh -c "npm run migrate && npm start"
+
+  react-editor:
+    build:
+      context: ./frontend/react-editor
+      dockerfile: Dockerfile
+    container_name: nebula-forge-react-editor
+    environment:
+      REACT_APP_API_URL: http://localhost:3001/api
+      REACT_APP_SOCKET_URL: http://localhost:3001
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - nebula-forge-network
+    restart: unless-stopped
+
+  angular-viewer:
+    build:
+      context: ./frontend/angular-viewer
+      dockerfile: Dockerfile
+    container_name: nebula-forge-angular-viewer
+    environment:
+      ANGULAR_APP_API_BASE_URL: http://localhost:3001/api
+      ANGULAR_APP_WS_BASE_URL: ws://localhost:3001
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - nebula-forge-network
+    restart: unless-stopped
+
+
+volumes:
+  postgres_data:
+
+networks:
+  nebula-forge-network:
+    driver: bridge
